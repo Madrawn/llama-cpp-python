@@ -37,3 +37,23 @@ def test_llama_accepts_cpu_moe_params():
         n_cpu_moe=0,
     )
     assert model is not None
+
+
+def test_load_llama_from_model_settings_forwards_cpu_moe(monkeypatch):
+    from unittest.mock import Mock
+
+    from llama_cpp.server.model import LlamaProxy
+    from llama_cpp.server.settings import ModelSettings
+
+    captured = {}
+
+    def fake_llama(*args, **kwargs):
+        captured.update(kwargs)
+        return Mock()
+
+    monkeypatch.setattr(llama_cpp, "Llama", fake_llama)
+    settings = ModelSettings(model="dummy.gguf", cpu_moe=True, n_cpu_moe=2)
+    LlamaProxy.load_llama_from_model_settings(settings)
+
+    assert captured["cpu_moe"] is True
+    assert captured["n_cpu_moe"] == 2
